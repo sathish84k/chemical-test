@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chemical Equations - Online Assessment</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --border: #cbd5e1;
+      --correct: #16a34a;
+      --incorrect: #dc2626;
+      --accent: #d97706;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      margin: 0;
+      padding: 15px;
+    }
+
+    .container {
+      max-width: 750px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .chapter-banner {
+      background: #eff6ff;
+      border-left: 5px solid var(--primary);
+      padding: 12px 18px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .chapter-banner h2 { margin: 0; color: #1e40af; font-size: 1.3rem; }
+    .chapter-banner p { margin: 4px 0 0 0; color: #3b82f6; font-size: 0.9rem; font-weight: 600; }
+
+    .form-group { margin-bottom: 18px; text-align: left; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+
+    .btn {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px 22px;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.2s;
+    }
+    .btn:hover { background-color: var(--primary-hover); }
+    .btn-channel { background-color: #25D366; color: white; text-decoration: none; display: inline-block; text-align: center; margin-bottom: 15px; }
+    .btn-channel:hover { background-color: #1da851; }
+    .btn-admin { background-color: #475569; margin-top: 15px; }
+    .btn-admin:hover { background-color: #334155; }
+
+    .hidden { display: none !important; }
+
+    /* Modal / Pop-up */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+    .modal-box {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      max-width: 420px;
+      width: 90%;
+      text-align: center;
+    }
+
+    /* Timer Bar */
+    .timer-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fffbe3;
+      border: 1px solid #fde047;
+      padding: 10px 16px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      font-weight: 700;
+    }
+    .timer-clock { color: var(--accent); font-size: 1.2rem; }
+
+    /* Question Cards */
+    .question-card { margin-bottom: 20px; }
+    .question-title { font-weight: 600; font-size: 1.1rem; margin-bottom: 15px; }
+    .options-group { display: flex; flex-direction: column; gap: 10px; }
+    
+    .option-btn {
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: white;
+      text-align: left;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .option-btn:hover:not(:disabled) { background-color: #f1f5f9; }
+    
+    /* Answer Feedback Styles */
+    .option-btn.selected-correct {
+      background-color: #dcfce7 !important;
+      border-color: var(--correct) !important;
+      color: #14532d;
+      font-weight: 700;
+    }
+    .option-btn.selected-incorrect {
+      background-color: #fee2e2 !important;
+      border-color: var(--incorrect) !important;
+      color: #7f1d1d;
+      font-weight: 700;
+    }
+    .option-btn.show-truth {
+      background-color: #dcfce7 !important;
+      border-color: var(--correct) !important;
+      color: #14532d;
+    }
+
+    .feedback-msg {
+      margin-top: 15px;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 8px 12px;
+      border-radius: 6px;
+    }
+    .feedback-msg.correct { background: #dcfce7; color: #15803d; }
+    .feedback-msg.incorrect { background: #fee2e2; color: #b91c1c; }
+
+    .score-badge {
+      background: #eff6ff;
+      border: 2px solid var(--primary);
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      margin: 20px 0;
+    }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { border: 1px solid var(--border); padding: 10px; text-align: left; font-size: 0.9rem; }
+    th { background: #e2e8f0; }
+  </style>
+</head>
+<body>
+
+<!-- STEP 1: CHANNEL FOLLOW POP-UP DIALOGUE -->
+<div id="channel-modal" class="modal-overlay">
+  <div class="modal-box">
+    <h3>📢 Step 1: Join Official WhatsApp Channel</h3>
+    <p>You must follow our channel to attempt this examination.</p>
+    <a href="https://whatsapp.com" target="_blank" class="btn btn-channel">👉 Click Here to Follow Channel</a>
+    <button class="btn" onclick="confirmChannelFollow()">I Have Followed the Channel</button>
+  </div>
+</div>
+
+<div class="container">
+  <!-- TOP CHAPTER DISPLAY BANNER -->
+  <div class="chapter-banner">
+    <h2>TS SSC Physical Science</h2>
+    <p>Chapter: Chemical Equations</p>
+  </div>
+
+  <!-- STEP 2: STUDENT ENTRY FORM -->
+  <div id="registration-section">
+    <h3>Student Verification</h3>
+    <div class="form-group">
+      <label for="student-name">Student Full Name *</label>
+      <input type="text" id="student-name" placeholder="ENTER NAME (e.g., K JANAHITHA)">
+    </div>
+    <div class="form-group">
+      <label for="student-roll">Roll Number / Hall Ticket No. *</label>
+      <input type="text" id="student-roll" placeholder="ENTER ROLL NO. (e.g., 101)">
+    </div>
+    <button class="btn" onclick="validateStudent()">Start Examination</button>
+
+    <div style="border-top: 1px dashed var(--border); margin-top: 25px; padding-top: 15px; text-align: center;">
+      <button class="btn btn-admin" onclick="openAdminPrompt()">🔐 Admin Access Dashboard</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: EXAM INTERFACE -->
+  <div id="quiz-section" class="hidden">
+    <div class="timer-card">
+      <span id="student-info-tag"></span>
+      <span class="timer-clock">⏳ Time Left: <span id="time-display">70</span>s</span>
+    </div>
+
+    <div id="question-box"></div>
+
+    <button id="next-btn" class="btn hidden" style="margin-top:20px;" onclick="nextQuestion()">Next Question ➔</button>
+  </div>
+
+  <!-- STEP 4: STUDENT SCORE DISPLAY & WISHES -->
+  <div id="score-section" class="hidden" style="text-align: center;">
+    <h2 id="wishes-heading" style="color: #15803d; margin-bottom: 5px;"></h2>
+    <p id="wishes-subtext" style="color: #475569; font-size: 1.1rem;"></p>
+
+    <div class="score-badge">
+      <div style="font-size: 1.1rem; color: #1e40af;">Your Score</div>
+      <div id="student-final-score" style="font-size: 3rem; font-weight: 800; color: var(--primary);"></div>
+    </div>
+
+    <p style="color: #64748b; font-size: 0.9rem;">
+      Full class ranking list unlocks automatically when <strong>90% or more</strong> of registered students complete the exam.
+    </p>
+
+    <button id="check-all-scores-btn" class="btn" style="background:#059669; margin-top:15px;" onclick="attemptViewAllScores(false)">
+      📊 Check All Class Scores
+    </button>
+  </div>
+
+  <!-- STEP 5: ALL CLASS SCORES TABLE -->
+  <div id="all-scores-section" class="hidden" style="margin-top: 25px;">
+    <h3>🏆 Class Performance Leaderboard</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Roll No</th>
+          <th>Student Name</th>
+          <th>Score</th>
+        </tr>
+      </thead>
+      <tbody id="leaderboard-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // 1. PRE-APPROVED ROSTER & ADMIN PASSCODE
+  // =========================================================================
+  const ADMIN_PASSCODE = "admin123";
+
+  const allowedStudents = [
+    { name: "K JANAHITHA", roll: "101" },
+    { name: "V BHAVYA SRI", roll: "102" },
+    { name: "T AKANKSHA", roll: "103" },
+    { name: "K SRAVYA", roll: "104" },
+    { name: "K ABHIROOP", roll: "105" },
+    { name: "CH NIKHIL", roll: "106" },
+    { name: "M RAGHAVENDRA", roll: "107" },
+    { name: "B RAMA KRISHNA", roll: "108" },
+    { name: "M KARTHIK", roll: "109" },
+    { name: "Y SHIVA RAM", roll: "110" },
+    { name: "CH PAVAN", roll: "111" },
+    { name: "V MOKSHITH", roll: "112" },
+    { name: "D SATHWIK", roll: "113" },
+    { name: "N KIRAN", roll: "114" },
+    { name: "T THARSHITH", roll: "115" }
+  ];
+
+  let classSubmissions = [];
+
+  // =========================================================================
+  // 2. QUESTION BANK (30 Questions from "Chemical Equations")
+  // =========================================================================
+  const questions = [
+    { q: "Which fundamental law must be satisfied by a balanced chemical equation?", opts: ["Law of Conservation of Mass", "Law of Constant Proportions", "Law of Multiple Proportions", "Avogadro's Law"], ans: 0 },
+    { q: "In a chemical equation, what does the symbol (aq) represent when placed after a formula?", opts: ["Solid state", "Gas state", "Aqueous solution", "Liquid state"], ans: 2 },
+    { q: "When balancing the equation Fe + H₂O → Fe₃O₄ + H₂, what is the final coefficient for H₂O?", opts: ["1", "2", "3", "4"], ans: 3 },
+    { q: "What does a downward-pointing arrow (↓) signify in a chemical equation?", opts: ["Evolution of gas", "Formation of precipitate", "Absorption of heat", "Reversible reaction"], ans: 1 },
+    { q: "In the reaction C₃H₈ + 5O₂ → 3CO₂ + 4H₂O, how many moles of O₂ react with 1 mole of Propane?", opts: ["1 mole", "3 moles", "4 moles", "5 moles"], ans: 3 },
+    { q: "An exothermic reaction is one in which heat is:", opts: ["Absorbed", "Released", "Constant", "Not involved"], ans: 1 },
+    { q: "What is the formula mass of Sodium Carbonate (Na₂CO₃)? (Na=23, C=12, O=16)", opts: ["106 u", "83 u", "100 u", "96 u"], ans: 0 },
+    { q: "Which information is NOT provided by a balanced chemical equation?", opts: ["Number of moles", "Mass ratios", "Reaction rate", "Chemical formulas of reactants"], ans: 2 },
+    { q: "What is the volume of 1 mole of any gas at STP?", opts: ["11.2 Litres", "22.4 Litres", "44.8 Litres", "1.0 Litre"], ans: 1 },
+    { q: "If a reaction requires heat to be supplied, it is classified as:", opts: ["Exothermic", "Endothermic", "Displacement", "Combustion"], ans: 1 },
+    { q: "What is the coefficient of HCl in the balanced equation NaOH + HCl → NaCl + H₂O?", opts: ["1", "2", "3", "4"], ans: 0 },
+    { q: "A 'skeletal equation' is defined as an equation that is:", opts: ["Balanced", "Unbalanced", "Written in words", "Complete with state symbols"], ans: 1 },
+    { q: "How many total atoms of Oxygen are present in 2 moles of Ba(NO₃)₂?", opts: ["6 atoms", "12 atoms", "6 × 6.022 × 10²³ atoms", "12 × 6.022 × 10²³ atoms"], ans: 3 },
+    { q: "The representation of a chemical reaction using symbols and formulas is called a:", opts: ["Chemical symbol", "Chemical formula", "Chemical equation", "Chemical property"], ans: 2 },
+    { q: "Which equation describes the reaction of Zinc with Hydrochloric acid correctly?", opts: ["Zn + HCl → ZnCl + H₂", "Zn + 2HCl → ZnCl₂ + H₂ ↑", "Zn + HCl₂ → ZnCl₂ + H", "2Zn + HCl → 2ZnCl + H₂"], ans: 1 },
+    { q: "In CH₄ + 2O₂ → CO₂ + 2H₂O, what mass of Oxygen is needed to burn 16g of Methane?", opts: ["16 g", "32 g", "64 g", "44 g"], ans: 2 },
+    { q: "The symbol Δ (Delta) written over the reaction arrow indicates:", opts: ["Cooling", "Presence of catalyst", "Heating", "Light exposure"], ans: 2 },
+    { q: "What is the coefficient for CO₂ when C₂H₆ + O₂ → CO₂ + H₂O is balanced with whole numbers?", opts: ["2", "4", "6", "7"], ans: 1 },
+    { q: "Atomic mass is measured in units of:", opts: ["Grams (g)", "Kilograms (kg)", "Unified mass (u)", "Liters (L)"], ans: 2 },
+    { q: "A chemical equation is balanced by modifying the:", opts: ["Subscripts", "Coefficients", "Chemical Formulas", "Reactants"], ans: 1 },
+    { q: "What happens when Quick Lime (CaO) reacts with water?", opts: ["Heat is absorbed", "Heat is released", "No temperature change", "Gas is evolved with noise"], ans: 1 },
+    { q: "According to the Law of Conservation of Mass, the total mass of reactants is:", opts: ["Greater than products", "Less than products", "Equal to products", "Unrelated to products"], ans: 2 },
+    { q: "Which coefficient balances NO₂ in: 2Pb(NO₃)₂ → 2PbO + xNO₂ + O₂?", opts: ["2", "4", "6", "3"], ans: 1 },
+    { q: "A reaction that absorbs thermal energy from surroundings is called:", opts: ["Exothermic", "Endothermic", "Combination", "Precipitation"], ans: 1 },
+    { q: "How many moles of H₂ gas are produced when 2 moles of Sodium react with excess water?", opts: ["1 mole", "2 moles", "0.5 mole", "4 moles"], ans: 0 },
+    { q: "What is the mass of 0.5 moles of CO₂ gas? (C=12, O=16)", opts: ["44 g", "22 g", "11 g", "88 g"], ans: 1 },
+    { q: "In AgNO₃ + NaCl → AgCl + NaNO₃, what physical state is AgCl?", opts: ["Liquid", "Aqueous", "Solid (Precipitate)", "Gas"], ans: 2 },
+    { q: "Which of the following is a balanced equation?", opts: ["H₂ + O₂ → H₂O", "2H₂ + O₂ → 2H₂O", "H₂ + O₂ → 2H₂O", "2H₂ + 2O₂ → 2H₂O"], ans: 1 },
+    { q: "What is the molar volume of an ideal gas at STP?", opts: ["22.4 L", "24.0 L", "11.2 L", "1.0 L"], ans: 0 },
+    { q: "What does a chemical equation represent fundamentally?", opts: ["Physical change", "Chemical change", "Phase transition", "Nuclear change"], ans: 1 }
+  ];
+
+  // State Variables
+  let activeStudent = null;
+  let currentQIndex = 0;
+  let userScore = 0;
+  let timerInterval = null;
+  let timeRemaining = 70;
+  let answerSubmitted = false;
+
+  function confirmChannelFollow() {
+    document.getElementById("channel-modal").style.display = "none";
+  }
+
+  function validateStudent() {
+    let rawName = document.getElementById("student-name").value.trim().toUpperCase().replace(/\./g, "");
+    let rawRoll = document.getElementById("student-roll").value.trim();
+
+    if (!rawName || !rawRoll) {
+      alert("Please enter both Name and Roll Number.");
+      return;
+    }
+
+    const matched = allowedStudents.find(s => {
+      let cleanRosterName = s.name.replace(/\./g, "");
+      return cleanRosterName === rawName && s.roll === rawRoll;
+    });
+
+    if (!matched) {
+      alert("Access Denied: Name and Roll Number combination is not on the allowed roster. Please verify spelling or roll number.");
+      return;
+    }
+
+    activeStudent = { name: matched.name, roll: matched.roll };
+
+    document.getElementById("student-info-tag").innerText = `${activeStudent.name} (Roll: ${activeStudent.roll})`;
+    document.getElementById("registration-section").classList.add("hidden");
+    document.getElementById("quiz-section").classList.remove("hidden");
+
+    loadQuestion(0);
+  }
+
+  function openAdminPrompt() {
+    const code = prompt("Enter Admin Passcode:");
+    if (code === ADMIN_PASSCODE) {
+      alert("Admin Access Granted!");
+      document.getElementById("registration-section").classList.add("hidden");
+      attemptViewAllScores(true);
+    } else if (code !== null) {
+      alert("Incorrect Admin Passcode!");
+    }
+  }
+
+  function loadQuestion(index) {
+    currentQIndex = index;
+    answerSubmitted = false;
+    timeRemaining = 70;
+
+    document.getElementById("next-btn").classList.add("hidden");
+    document.getElementById("time-display").innerText = timeRemaining;
+
+    const qData = questions[index];
+    const qBox = document.getElementById("question-box");
+
+    let optionsHTML = "";
+    qData.opts.forEach((opt, oIdx) => {
+      optionsHTML += `
+        <button class="option-btn" id="opt-${oIdx}" onclick="handleAnswer(${oIdx})">
+          ${String.fromCharCode(65 + oIdx)}. ${opt}
+        </button>
+      `;
+    });
+
+    qBox.innerHTML = `
+      <div class="question-card">
+        <div class="question-title">Q${index + 1} of ${questions.length}: ${qData.q}</div>
+        <div class="options-group">${optionsHTML}</div>
+        <div id="feedback-area"></div>
+      </div>
+    `;
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      timeRemaining--;
+      document.getElementById("time-display").innerText = timeRemaining;
+
+      if (timeRemaining <= 0) {
+        clearInterval(timerInterval);
+        handleTimeout();
+      }
+    }, 1000);
+  }
+
+  function handleAnswer(selectedIndex) {
+    if (answerSubmitted) return;
+    answerSubmitted = true;
+    clearInterval(timerInterval);
+
+    const qData = questions[currentQIndex];
+    const feedbackArea = document.getElementById("feedback-area");
+
+    qData.opts.forEach((_, idx) => {
+      document.getElementById(`opt-${idx}`).disabled = true;
+    });
+
+    if (selectedIndex === qData.ans) {
+      userScore++;
+      document.getElementById(`opt-${selectedIndex}`).classList.add("selected-correct");
+      feedbackArea.innerHTML = `<div class="feedback-msg correct">✓ Correct Answer!</div>`;
+    } else {
+      document.getElementById(`opt-${selectedIndex}`).classList.add("selected-incorrect");
+      document.getElementById(`opt-${qData.ans}`).classList.add("show-truth");
+      feedbackArea.innerHTML = `<div class="feedback-msg incorrect">✗ Incorrect. Correct option: ${String.fromCharCode(65 + qData.ans)}. ${qData.opts[qData.ans]}</div>`;
+    }
+
+    document.getElementById("next-btn").classList.remove("hidden");
+  }
+
+  function handleTimeout() {
+    if (answerSubmitted) return;
+    answerSubmitted = true;
+
+    const qData = questions[currentQIndex];
+    const feedbackArea = document.getElementById("feedback-area");
+
+    qData.opts.forEach((_, idx) => {
+      document.getElementById(`opt-${idx}`).disabled = true;
+    });
+
+    document.getElementById(`opt-${qData.ans}`).classList.add("show-truth");
+    feedbackArea.innerHTML = `<div class="feedback-msg incorrect">⏰ Time's Up! Correct option: ${String.fromCharCode(65 + qData.ans)}. ${qData.opts[qData.ans]}</div>`;
+
+    document.getElementById("next-btn").classList.remove("hidden");
+  }
+
+  function nextQuestion() {
+    if (currentQIndex + 1 < questions.length) {
+      loadQuestion(currentQIndex + 1);
+    } else {
+      finishExam();
+    }
+  }
+
+  function finishExam() {
+    clearInterval(timerInterval);
+    document.getElementById("quiz-section").classList.add("hidden");
+
+    activeStudent.score = userScore;
+    classSubmissions.push(activeStudent);
+
+    const percentage = (userScore / questions.length) * 100;
+    let heading = "";
+    let message = "";
+
+    if (percentage >= 80) {
+      heading = "🌟 Outstanding Performance!";
+      message = `Congratulations ${activeStudent.name}! You showed excellent mastery of Chemical Equations. Keep shining!`;
+    } else if (percentage >= 50) {
+      heading = "👍 Great Job!";
+      message = `Good effort ${activeStudent.name}! You have a solid foundation. Review your weak areas to score even higher next time!`;
+    } else {
+      heading = "💪 Keep Practicing!";
+      message = `Well tried ${activeStudent.name}! Don't be discouraged—go through the textbook chapter again and re-attempt.`;
+    }
+
+    document.getElementById("wishes-heading").innerText = heading;
+    document.getElementById("wishes-subtext").innerText = message;
+    document.getElementById("student-final-score").innerText = `${userScore} / ${questions.length}`;
+
+    document.getElementById("score-section").classList.remove("hidden");
+  }
+
+  function attemptViewAllScores(isAdmin) {
+    const totalAllowed = allowedStudents.length;
+    const completedCount = classSubmissions.length;
+    const completionPercentage = (completedCount / totalAllowed) * 100;
+
+    if (!isAdmin && completionPercentage < 90) {
+      alert(`🔒 Leaderboard Locked!\n\nCurrently, ${completedCount} out of ${totalAllowed} students have finished the exam.\n\nAll scores will be unlocked when at least 90% (14 out of 15 students) complete the test.`);
+      return;
+    }
+
+    const tbody = document.getElementById("leaderboard-body");
+    tbody.innerHTML = "";
+
+    if (classSubmissions.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;">No student submissions recorded yet.</td></tr>`;
+    } else {
+      classSubmissions.sort((a, b) => b.score - a.score);
+      classSubmissions.forEach(s => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${s.roll}</td>
+            <td>${s.name}</td>
+            <td><strong>${s.score} / ${questions.length}</strong></td>
+          </tr>
+        `;
+      });
+    }
+
+    document.getElementById("all-scores-section").classList.remove("hidden");
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
